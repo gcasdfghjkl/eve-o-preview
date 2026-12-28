@@ -29,6 +29,8 @@ internal static unsafe class WinEventHook
     private static Action<IntPtr>? _onForegroundAction;
     private static IntPtr _lastHandleChecked = IntPtr.Zero;
 
+    internal static void InvalidateLastHandle() => Volatile.Write(ref _lastHandleChecked, IntPtr.Zero);
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     public static void OnForegroundChanged(IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
         int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
@@ -40,12 +42,12 @@ internal static unsafe class WinEventHook
         }
 
         // If the focus hasn't actually changed since the last time, do nothing.
-        if (_lastHandleChecked == hwnd)
+        if (Volatile.Read(ref _lastHandleChecked) == hwnd)
         {
             return;
         }
 
-        _lastHandleChecked = hwnd;
+        Volatile.Write(ref _lastHandleChecked, hwnd);
 
         _onForegroundAction?.Invoke(hwnd);
     }

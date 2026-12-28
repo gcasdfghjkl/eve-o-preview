@@ -18,9 +18,9 @@ namespace EveOPreview.Robin;
 
 using System.Runtime.InteropServices;
 
-internal unsafe class PrecisionSleep
+internal unsafe class PrecisionSleep : IDisposable
 {
-    private readonly IntPtr _timerHandle;
+    private IntPtr _timerHandle;
     private const uint CREATE_WAITABLE_TIMER_HIGH_RESOLUTION = 0x00000002;
     private const int TIMER_MODIFY_STATE = 0x0002;
 
@@ -56,8 +56,16 @@ internal unsafe class PrecisionSleep
         Thread.Sleep(Math.Max(1, (int)Math.Ceiling(milliseconds)));
     }
 
+    public void Dispose()
+    {
+        IntPtr handle = Interlocked.Exchange(ref _timerHandle, IntPtr.Zero);
+        if (handle != IntPtr.Zero) CloseHandle(handle);
+        GC.SuppressFinalize(this);
+    }
+
     ~PrecisionSleep()
     {
-        CloseHandle(_timerHandle);
+        IntPtr handle = Interlocked.Exchange(ref _timerHandle, IntPtr.Zero);
+        if (handle != IntPtr.Zero) CloseHandle(handle);
     }
 }

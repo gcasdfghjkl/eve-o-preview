@@ -215,9 +215,9 @@ public sealed partial class WorkspaceView : UserControl, IDisposable
         FontFamily = new FontFamily("Inter, Segoe UI, sans-serif");
         FontSize = 13;
         if (Application.Current is { } app)
-            app.RequestedThemeVariant = _theme.Name == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+            app.RequestedThemeVariant = _theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         Foreground = B(_theme.Text);
-        Background = B(_theme.Background);
+        Background = _theme.ShellBackground;
         _navigation.Clear();
         _root = new Grid { ColumnDefinitions = new ColumnDefinitions("200,*") };
         Content = _root;
@@ -494,6 +494,9 @@ public sealed partial class WorkspaceView : UserControl, IDisposable
         {
             var active = pair.Key == (_pageId == "ClientSettings" ? "Clients" : _pageId) && _query.Length == 0;
             pair.Value.Background = B(active ? _theme.AccentSurface : _theme.Sidebar);
+            pair.Value.BorderBrush = B(active ? _theme.Accent : _theme.Sidebar);
+            pair.Value.BorderThickness = active ? new Thickness(3, 0, 0, 0) : new Thickness(0);
+            pair.Value.Foreground = B(active ? _theme.Accent : _theme.Text);
             pair.Value.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
         }
         if (_query.Length > 0) RenderSearch();
@@ -558,7 +561,20 @@ public sealed partial class WorkspaceView : UserControl, IDisposable
     private TextBlock Text(string value, double size = 13, string? color = null, bool bold = false, HorizontalAlignment align = HorizontalAlignment.Stretch, Thickness? margin = null) => new() { Text = L(value), FontSize = size, Foreground = B(color ?? _theme.Text), FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = align, Margin = margin ?? default };
     private Button ActionButton(object content, Action action, string? name = null, bool primary = false)
     {
-        var button = new Button { Name = name, Content = content is string caption ? L(caption) : content, Padding = new Thickness(12, 8), FontSize = 12, CornerRadius = new CornerRadius(_theme.Legacy ? 2 : 7), Background = B(primary ? _theme.AccentSurface : _theme.Surface), Foreground = B(primary ? _theme.Accent : _theme.Text), BorderBrush = B(_theme.Border), BorderThickness = new Thickness(1), VerticalContentAlignment = VerticalAlignment.Center };
+        var button = new Button
+        {
+            Name = name,
+            Content = content is string caption ? L(caption) : content,
+            Padding = new Thickness(12, 8),
+            FontSize = 12,
+            CornerRadius = new CornerRadius(_theme.Legacy ? 2 : 7),
+            Background = B(primary ? _theme.AccentSurface : _theme.Surface),
+            Foreground = B(primary ? _theme.Accent : _theme.Text),
+            BorderBrush = B(primary && _theme.Obsidian ? _theme.Accent : _theme.Border),
+            BorderThickness = new Thickness(1),
+            FontWeight = primary ? FontWeight.SemiBold : FontWeight.Normal,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
         if (!_theme.Legacy && content is string)
             button.ContentTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((caption, _) => new TextBlock { Text = caption, TextWrapping = TextWrapping.Wrap });
         button.Click += (_, _) => action();

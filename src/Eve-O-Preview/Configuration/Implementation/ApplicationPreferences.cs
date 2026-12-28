@@ -60,7 +60,7 @@ public sealed class ApplicationPreferences
         catch (Exception ex) { logger.Warning(ex, "Could not read application preferences; using defaults"); }
     }
 
-    public static bool IsKnownTheme(string theme) => theme is "Light" or "Dark" or "Legacy";
+    public static bool IsKnownTheme(string theme) => theme is "Obsidian" or "Light" or "Dark" or "Legacy";
     public static bool IsKnownPreviewOverlayRenderer(string renderer) => renderer is "NativeComposition" or "Legacy";
 
     private int SettingsVersion => _settings["ConfigVersion"]?.Type == JTokenType.Integer

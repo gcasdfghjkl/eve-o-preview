@@ -11,6 +11,7 @@ public static class ThumbnailMenuThemes
     {
         new ThumbnailMenuPalette("light", "Light", "Clean paper and cool blue.", "#F8FAFC", "#16212E", "#E4EDFC", "#CCD4DF", "#64748B"),
         new ThumbnailMenuPalette("dark", "Dark", "Deep navy, matching the workspace.", "#151C29", "#E6EDF7", "#273A55", "#2D3D52", "#A3AFC3"),
+        new ThumbnailMenuPalette("obsidian", "Obsidian", "Deep space glass with electric cyan accents.", "#0C121E", "#F1F5FD", "#15324B", "#22344F", "#8CA2C0"),
         new ThumbnailMenuPalette("graphite", "Graphite", "Neutral charcoal with soft silver.", "#242424", "#F0F0F0", "#414141", "#626262", "#B1B1B1"),
         new ThumbnailMenuPalette("midnight", "Midnight", "Near-black blue with icy highlights.", "#0B1220", "#DBEAFE", "#163452", "#3E6587", "#96ACC4"),
         new ThumbnailMenuPalette("oled", "OLED Black", "Pure black with restrained gray.", "#000000", "#F3F4F6", "#252525", "#555555", "#A3A3A3"),
@@ -26,6 +27,6 @@ public static class ThumbnailMenuThemes
         "#141416", "#D4AF37", "#39342A", "#74623A", "#B9A779");
     public static bool IsKnown(string id) => id == FollowApp || All.Any(p => p.Id == id);
     public static ThumbnailMenuPalette Resolve(string id, string appTheme) =>
-        id == FollowApp ? appTheme == "Legacy" ? Legacy : All.First(p => p.Id == (appTheme == "Light" ? "light" : "dark"))
+        id == FollowApp ? appTheme == "Legacy" ? Legacy : All.First(p => p.Id == (appTheme == "Light" ? "light" : appTheme == "Obsidian" ? "obsidian" : "dark"))
         : All.FirstOrDefault(p => p.Id == id) ?? Resolve(FollowApp, appTheme);
 }

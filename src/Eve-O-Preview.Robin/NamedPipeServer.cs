@@ -36,7 +36,12 @@ public static class NamedPipeServer
         string version = typeof(DxHook).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         using var process = Process.GetCurrentProcess();
         string? path = process.Modules.Cast<ProcessModule>().FirstOrDefault(m => string.Equals(m.ModuleName, "Eve-O-Preview.Robin.dll", StringComparison.OrdinalIgnoreCase))?.FileName;
-        string hash = path == null ? "managed" : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+        string hash = "managed";
+        if (path != null)
+        {
+            try { hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { hash = "unavailable"; }
+        }
         return $"{version}; SHA256={hash}";
     });
 

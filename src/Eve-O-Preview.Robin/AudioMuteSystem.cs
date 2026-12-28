@@ -64,8 +64,13 @@ internal static unsafe class AudioMuteSystem
         if (postEvent == IntPtr.Zero || action == IntPtr.Zero) { Error("Audio exports unavailable; interception was not installed"); return; }
         // Entering a managed callback while this DLL's loader entry point detaches a
         // thread can re-enter a shutting-down NativeAOT thread. Never guard that page.
+        // Validate PE DOS/NT signatures before reading AddressOfEntryPoint.
         byte* image = (byte*)module;
-        uint entryRva = *(uint*)(image + *(int*)(image + 0x3C) + 40);
+        if (*(ushort*)image != 0x5A4D) { Error("Invalid MZ header in audio module; interception was not installed"); return; }
+        int ntOffset = *(int*)(image + 0x3C);
+        if (ntOffset <= 0 || ntOffset > 0x10000 || *(uint*)(image + ntOffset) != 0x00004550)
+        { Error("Invalid PE header in audio module; interception was not installed"); return; }
+        uint entryRva = *(uint*)(image + ntOffset + 40);
         nuint pageMask = ~((nuint)Environment.SystemPageSize - 1);
         if (entryRva != 0 && (((nuint)image + entryRva) & pageMask) == ((nuint)postEvent & pageMask))
         { Error("Audio export shares the DLL entry-point page; interception was not installed"); return; }
@@ -131,7 +136,10 @@ internal static unsafe class AudioMuteSystem
                     _depth = 0;
                     ownsSlot = false;
                 }
-                if (_depth < 16 && (ownsSlot || (ctx->Dr7 & 3) == 0))
+                if (_depth < 16 && (ownsSlot || (ctx->Dr7 & 3) == 0) && (ctx->Rsp & 7) == 0 &&
+                    NativeMethods.VirtualQuery((IntPtr)ctx->Rsp, out var stackPage, (nuint)sizeof(NativeMethods.MEMORY_BASIC_INFORMATION)) != 0 &&
+                    stackPage.State == 0x1000 && (stackPage.Protect & PAGE_GUARD) == 0 &&
+                    (stackPage.Protect & (0x02 | 0x04 | 0x08 | 0x20 | 0x40 | 0x80)) != 0)
                 {
                     if (_depth == 0) { _savedDr0 = ctx->Dr0; _savedDr7Slot = ctx->Dr7 & Dr7SlotMask; }
                     _pending[_depth++] = new PendingEvent
@@ -174,8 +182,14 @@ internal static unsafe class AudioMuteSystem
             if (_executeAction != null && playingId != 0 && IsMuted(entry.EventId))
             {
                 _executingAction = true;
-                _executeAction((int)AkActionOnEventType.Stop, playingId, 0, (int)AkCurveInterpolation.Constant);
-                _executingAction = false;
+                try
+                {
+                    _executeAction((int)AkActionOnEventType.Stop, playingId, 0, (int)AkCurveInterpolation.Constant);
+                }
+                finally
+                {
+                    _executingAction = false;
+                }
             }
             if (_captureDiagnostics) AudioLog.Add(entry.EventId, entry.GameObjectId);
             handled = true;
@@ -215,7 +229,8 @@ internal static unsafe class AudioMuteSystem
     private static void UpdatePageProtection()
     {
         if (IsMonitoringEnabled) SetBreakpointWhenPostEventAddressIsRead();
-        else if (_vehHandle != IntPtr.Zero) NativeMethods.VirtualProtect(_postEventAddr, 1, _originalProtection, out _);
+        else if (_vehHandle != IntPtr.Zero && !NativeMethods.VirtualProtect(_postEventAddr, 1, _originalProtection, out _))
+            Error("Could not restore original protection on audio page");
     }
 
     internal static void UpdateMutedIds(uint[] ids, bool replace, bool remove)

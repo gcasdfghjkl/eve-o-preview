@@ -48,7 +48,7 @@ namespace Build.Tasks
             {
                 CertPath = Configuration.CodeSigningPath,
                 Password = password,
-                TimeStampUri = new Uri("http://timestamp.digicert.com"),
+                TimeStampUri = new Uri("https://timestamp.digicert.com"),
                 DigestAlgorithm = SignToolDigestAlgorithm.Sha256
             };
     

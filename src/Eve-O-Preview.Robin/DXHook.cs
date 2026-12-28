@@ -112,7 +112,7 @@ public unsafe class DxHook
             {
                 Info($"Hooking into Present");
                 HooksInstalled = true;
-                *presentEntryPtr = (delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)&HookedPresent;
+                Interlocked.Exchange(ref *(nint*)presentEntryPtr, (nint)(delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)&HookedPresent);
                 // Set the protection back to what it was before we got here.
                 NativeMethods.VirtualProtect((IntPtr)presentEntryPtr, (UIntPtr)sizeof(nint), oldProtect, out _);
             }
@@ -133,7 +133,7 @@ public unsafe class DxHook
                     _originalPresent1 = (delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr, int>)*entry;
                     if (NativeMethods.VirtualProtect((IntPtr)entry, (UIntPtr)sizeof(nint), PAGE_EXECUTE_READWRITE, out var protection))
                     {
-                        *entry = (delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr, int>)&HookedPresent1;
+                        Interlocked.Exchange(ref *(nint*)entry, (nint)(delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr, int>)&HookedPresent1);
                         NativeMethods.VirtualProtect((IntPtr)entry, (UIntPtr)sizeof(nint), protection, out _);
                     }
                     else Error("Could not protect the Present1 vtable entry");
@@ -184,6 +184,7 @@ public unsafe class DxHook
             _ignoreNextLostFocus = focus == FocusType.Predicted;
             Volatile.Write(ref _focusChangedAt, Stopwatch.GetTimestamp());
             _ourFocus = focus;
+            WinEventHook.InvalidateLastHandle();
         }
         if (OwnerProcessId > 0 && focus == FocusType.Foreground) NativeMethods.AllowSetForegroundWindow(OwnerProcessId);
     }
@@ -191,22 +192,19 @@ public unsafe class DxHook
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsThisOurHandle(IntPtr theHandleToCheck)
     {
-        // If we know the handle, just check it directly
-        // Note: We should always know this because we've started being lazy and assuming it's the main window. but leaving code for future changes if needed.
-        if (ThisClientsHandle != IntPtr.Zero)
-        {
-            return ThisClientsHandle == theHandleToCheck;
-        }
-
-        // If there's no handle, it can't be ours.
         if (theHandleToCheck == IntPtr.Zero)
         {
             return false;
         }
 
-        // If we don't know the handle yet, compare the process Id until we find it.
-        NativeMethods.GetWindowThreadProcessId(theHandleToCheck, out uint foregroundPid);
+        if (ThisClientsHandle != IntPtr.Zero && ThisClientsHandle == theHandleToCheck)
+        {
+            return true;
+        }
 
+        // Fall back to PID comparison when the initial MainWindowHandle was captured
+        // during startup/splash or the game recreated its top-level window.
+        NativeMethods.GetWindowThreadProcessId(theHandleToCheck, out uint foregroundPid);
         if (foregroundPid == CurrentPid)
         {
             ThisClientsHandle = theHandleToCheck;

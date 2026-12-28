@@ -50,7 +50,7 @@ public sealed record LogHeader(string? Listener = null, string? Channel = null,
 /// <summary>Only complete lines enter this parser. Unsupported text remains available as a game entry.</summary>
 public static class EveLogParser
 {
-    private static readonly TimeSpan RegexLimit = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan RegexLimit = TimeSpan.FromMilliseconds(250);
     private static Regex Pattern(string value) => new(value, RegexOptions.CultureInvariant | RegexOptions.Compiled, RegexLimit);
     private static readonly Regex Timestamp = Pattern(@"^\[\s*(?<time>\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}:\d{2})\s*\]\s*(?<body>.*)$");
     private static readonly Regex GameEntry = Pattern(@"^\((?<category>[^)]+)\)\s*(?<text>.*)$");

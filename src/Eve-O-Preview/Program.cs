@@ -101,7 +101,12 @@ namespace EveOPreview
                 container.Resolve<MainFormPresenter>();
                 lifetime.MainWindow = container.Resolve<WorkspaceWindow>();
                 
-                DebuggerSidecar.LaunchTheSideCar();
+                // Opt-in only: attaching a self-debugger in production pauses all threads on
+                // every exception/thread event and blocks standard debuggers and profilers.
+                if (args.Contains("--enable-debug-sidecar"))
+                {
+                    DebuggerSidecar.LaunchTheSideCar();
+                }
 
                 lifetime.Start(args);
             }

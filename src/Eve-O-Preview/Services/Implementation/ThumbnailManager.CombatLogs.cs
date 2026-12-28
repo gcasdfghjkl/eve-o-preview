@@ -105,11 +105,19 @@ sealed partial class ThumbnailManager
         var snapshot = _combatLogs.ReadLogs();
         var now = DateTimeOffset.UtcNow;
         bool available = !_stopped && _logPreferences?.Theme != "Legacy" && (settings.Enabled || _combatLogs.IsSimulating);
+        Dictionary<string, CharacterCombatSnapshot> byName = null;
+        if (snapshot.Characters.Count > 0)
+        {
+            byName = new Dictionary<string, CharacterCombatSnapshot>(snapshot.Characters.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in snapshot.Characters)
+                byName.TryAdd(entry.Name, entry);
+        }
         foreach (var view in _thumbnailViews.Values)
             if (view is ThumbnailView thumbnail && !thumbnail.IsDisposed)
             {
-                var character = view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true
-                    ? snapshot.Characters.FirstOrDefault(x => x.Name.Equals(view.Title[6..], StringComparison.OrdinalIgnoreCase)) : null;
+                CharacterCombatSnapshot character = null;
+                if (byName is not null && view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true)
+                    byName.TryGetValue(view.Title[6..], out character);
                 ApplyDamageFlash(thumbnail, character, settings, now, available
                     && _processMonitor.LookupCachedProcessByWindowHandle(view.Id)?.IsEveClient == true);
             }

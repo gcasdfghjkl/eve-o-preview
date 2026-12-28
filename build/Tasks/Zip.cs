@@ -39,7 +39,7 @@ namespace Build.Tasks
                 context.BinFolder + "/Launch Eve-O Preview with Verbose Logging.cmd"
             });
 
-			context.CopyFile(context.BinFolder + "/EveoPreviewRootCA.crt", context.PublishFolder + "/EveoPreviewRootCA.crt");
+			// Do not bundle or instruct users to trust the self-signed root CA certificate.
 		}
 	}
 }

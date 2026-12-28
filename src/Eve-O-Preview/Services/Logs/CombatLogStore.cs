@@ -33,6 +33,8 @@ public sealed partial class CombatLogStore : IDisposable
             Execute("""
                 PRAGMA journal_mode=WAL;
                 PRAGMA synchronous=NORMAL;
+                PRAGMA cache_size=-32768;
+                PRAGMA temp_store=MEMORY;
                 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS sources (identity TEXT PRIMARY KEY, path TEXT NOT NULL, cursor TEXT NOT NULL, header TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS entries (
@@ -41,6 +43,8 @@ public sealed partial class CombatLogStore : IDisposable
                     direction INTEGER, kind INTEGER NOT NULL, amount REAL NOT NULL, json TEXT NOT NULL,
                     UNIQUE(source,generation,offset));
                 CREATE INDEX IF NOT EXISTS entries_time ON entries(timestamp);
+                CREATE INDEX IF NOT EXISTS entries_combat_unrecognized ON entries(id) WHERE category='combat' AND direction IS NULL;
+                CREATE INDEX IF NOT EXISTS entries_repairs_time ON entries(timestamp) WHERE direction IS NULL;
                 CREATE TABLE IF NOT EXISTS totals (
                     source TEXT NOT NULL, generation INTEGER NOT NULL, character TEXT NOT NULL COLLATE NOCASE,
                     direction INTEGER NOT NULL, kind INTEGER NOT NULL, amount REAL NOT NULL,
@@ -275,8 +279,9 @@ public sealed partial class CombatLogStore : IDisposable
 
     public void Prune(DateTimeOffset now, int retentionDays)
     {
-        Execute("DELETE FROM entries WHERE timestamp < $before", ("$before", now.AddDays(-retentionDays).ToUnixTimeMilliseconds()));
-        Execute("DELETE FROM entries WHERE id IN (SELECT id FROM entries ORDER BY timestamp DESC,id DESC LIMIT -1 OFFSET $limit)", ("$limit", MaximumEntries));
+        int deleted = Execute("DELETE FROM entries WHERE timestamp < $before", ("$before", now.AddDays(-retentionDays).ToUnixTimeMilliseconds()));
+        deleted += Execute("DELETE FROM entries WHERE id IN (SELECT id FROM entries ORDER BY timestamp DESC,id DESC LIMIT -1 OFFSET $limit)", ("$limit", MaximumEntries));
+        if (deleted > 0) Execute("PRAGMA wal_checkpoint(PASSIVE);");
     }
 
     /// <summary>Re-enrich only currently displayed damage after an SDE update.

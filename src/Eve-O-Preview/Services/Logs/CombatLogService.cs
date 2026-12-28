@@ -34,6 +34,9 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
     private readonly List<FileSystemWatcher> _watchers = new();
     private readonly Dictionary<string, (string Path, DateTimeOffset Session, long Length)> _localTails = new(StringComparer.OrdinalIgnoreCase);
     private long _lastLocalProbe;
+    private bool _needsPublish = true;
+    private bool _lastPublishedLive;
+    private bool _lastPublishedFlashing;
     private readonly Timer _clock;
     private CombatLogSnapshot _snapshot;
     private CombatLogSnapshot _lastRealSnapshot;
@@ -138,7 +141,7 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
                 while (_wake.Reader.TryRead(out _)) { }
                 try
                 {
-                    if (Interlocked.Exchange(ref _configurationDirty, 0) != 0) Configure();
+                    if (Interlocked.Exchange(ref _configurationDirty, 0) != 0) { Configure(); _needsPublish = true; }
                     // Disabled first-run workspaces have no database or worker I/O.
                     // Existing history remains readable; explicit commands can create it.
                     if (store is null && !_settings.Enabled && !File.Exists(_databasePath) && _commands.IsEmpty && _simulationCommands.IsEmpty && _simulationStore is null)
@@ -152,6 +155,7 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
                     {
                         var players = new HashSet<string>(_characters?.KnownCharacters.Keys ?? [], StringComparer.OrdinalIgnoreCase);
                         store.RefreshDamageMetadata(_now(), _settings.WindowSeconds, entry => EveLogParser.Reparse(entry, _catalog, players));
+                        _needsPublish = true;
                         // Temporary simulation events already carry their chosen damage
                         // composition; never reinterpret them as NPC weapon guesses.
                     }
@@ -182,6 +186,7 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
                             if (Interlocked.Exchange(ref _watcherInterrupted, 0) != 0) _watchSignature = "";
                             EnsureWatchers();
                             Reconcile(store!);
+                            _needsPublish = true;
                         }
                         ProbeLocalTails();
                         foreach (string path in _dirty.Keys.Take(64))
@@ -195,10 +200,20 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
                     else _dirty.Clear();
                     if (Stopwatch.GetElapsedTime(_lastPrune).TotalSeconds >= 60)
                     { store?.Prune(_now(), _settings.RetentionDays); _lastPrune = Stopwatch.GetTimestamp(); }
+                    bool wasSimulating = IsSimulating;
                     AdvanceSimulation();
-                    // Bound UI work under a burst. The timer also wakes the small
-                    // Local-tail fallback; it never enumerates log directories.
-                    if (_dirty.IsEmpty || Stopwatch.GetElapsedTime(_lastPublish).TotalMilliseconds >= 100) PublishCurrent(store);
+                    if (wasSimulating || IsSimulating) _needsPublish = true;
+                    // Only rebuild the SQLite snapshot when data changed or a live window/flash is decaying.
+                    // Idle Local-tail probes check stream.Length only and must never rescan Combat.sqlite.
+                    if (_needsPublish || _lastPublishedLive || _lastPublishedFlashing)
+                    {
+                        if (_dirty.IsEmpty || Stopwatch.GetElapsedTime(_lastPublish).TotalMilliseconds >= 100)
+                            PublishCurrent(store);
+                    }
+                    else if (_settings.Enabled && _running && _localTails.Count > 0)
+                    {
+                        _clock.Change(500, Timeout.Infinite);
+                    }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SqliteException or System.Text.Json.JsonException)
                 {
@@ -335,6 +350,7 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
             }
             store.Commit(new(path, batch.Cursor, header), entries);
             _simulationStore?.Commit(new(path, batch.Cursor, header), entries);
+            if (entries.Count > 0 || header.Ambiguous || previous is null) _needsPublish = true;
             if (chat && !header.Ambiguous && EveLogParser.IsLocalChannel(header.Channel) && header.Listener is { } listener)
             {
                 var session = header.Session ?? entries.Select(x => x.Entry.Timestamp).DefaultIfEmpty(DateTimeOffset.MinValue).Max();
@@ -424,13 +440,15 @@ public sealed partial class CombatLogService : IWorkspaceCombatLogs, IDisposable
         foreach (var character in snapshot.Characters)
             if (character.SolarSystem is not null && character.LocationObservedAt is { } observed)
                 CurrentSystems.Observe(character.Name, character.SolarSystem, observed);
-        Volatile.Write(ref _snapshot, snapshot); _lastPublish = Stopwatch.GetTimestamp(); Notify();
+        Volatile.Write(ref _snapshot, snapshot); _lastPublish = Stopwatch.GetTimestamp(); _needsPublish = false; Notify();
         bool live = _settings.Enabled && _running && (snapshot.Characters.Any(x => x.Categories.Any(c => c.Dps.Incoming > 0 || c.Dps.Outgoing > 0))
             || snapshot.Characters.Any(x => x.RepairRates.Any(r => r.PerSecond.Incoming > 0 || r.PerSecond.Outgoing > 0))
             || snapshot.RecentEntries.Any(x => x.Direction.HasValue && x.Timestamp > _now()));
         bool flashing = indicators?.Values.Any(x => x.Any is { } time && time.AddSeconds(_settings.FlashSeconds) > _now()) == true;
         bool localTails = _settings.Enabled && _running && _localTails.Count > 0;
-        _clock.Change(live || flashing || IsSimulating || localTails ? 250 : Timeout.Infinite, Timeout.Infinite);
+        _lastPublishedLive = live;
+        _lastPublishedFlashing = flashing;
+        _clock.Change(live || flashing || IsSimulating ? 250 : localTails ? 500 : Timeout.Infinite, Timeout.Infinite);
     }
     private void Notify()
     {

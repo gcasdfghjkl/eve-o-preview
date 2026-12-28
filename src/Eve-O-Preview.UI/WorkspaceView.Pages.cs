@@ -9,35 +9,130 @@ public sealed partial class WorkspaceView
 {
     private void RenderOverview()
     {
-        Heading("Workspace", _snapshot.Clients.Count == 0 ? "Launch EVE to begin. You can configure previews and shortcuts now." : "Your previews, shortcuts and client performance at a glance.");
-        _page.Children.Add(SupportAboutCard());
+        var clientCount = _snapshot.Clients.Count;
+        var fpsOn = _snapshot.Settings.GetValueOrDefault("FpsEnabled", "False").Equals("True", StringComparison.OrdinalIgnoreCase);
+        var visibleCount = _snapshot.AllPreviewsHidden ? 0 : _snapshot.Clients.Count(c => c.PreviewVisible);
+
+        // Tactical hero banner
+        var statusDot = new Border
+        {
+            Width = 8,
+            Height = 8,
+            CornerRadius = new CornerRadius(4),
+            Background = B(clientCount > 0 ? _theme.Positive : _theme.Muted),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var badge = new Border
+        {
+            Background = B(clientCount > 0 ? _theme.AccentSurface : _theme.Inset),
+            BorderBrush = B(clientCount > 0 ? _theme.Positive : _theme.Border),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(999),
+            Padding = new Thickness(10, 4),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                Children =
+                {
+                    statusDot,
+                    Text(clientCount > 0 ? F($"LIVE  ·  {clientCount} CLIENT(S)") : L("STANDBY"), 10, clientCount > 0 ? _theme.Positive : _theme.Muted, true)
+                }
+            }
+        };
+        var quickActions = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        var openPreviews = ActionButton("Configure previews →", () => Navigate("Previews"), "hero-open-previews", primary: true);
+        openPreviews.Margin = new Thickness(0, 0, 8, 4);
+        var openSwitching = ActionButton("Hotkeys & cycle", () => Navigate("Switching"), "hero-open-switching");
+        openSwitching.Margin = new Thickness(0, 0, 8, 4);
+        quickActions.Children.Add(openPreviews);
+        quickActions.Children.Add(openSwitching);
+        var heroContent = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var heroLeft = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                badge,
+                Text("EVE-O Command Workspace", 24, _theme.Text, true),
+                Text(clientCount == 0
+                    ? "Launch EVE to begin. Configure previews, regions and hotkeys anytime."
+                    : F($"Profile '{_snapshot.ProfileName}' active · {visibleCount} visible preview(s) ready."), 12, _theme.Muted),
+                quickActions
+            }
+        };
+        heroContent.Children.Add(heroLeft);
+        var heroCard = new Border
+        {
+            Background = _theme.HeroBackground,
+            BorderBrush = B(_theme.Obsidian ? "#254063" : _theme.Border),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(_theme.Radius),
+            Padding = new Thickness(20, 18),
+            Child = heroContent
+        };
+        _page.Children.Add(heroCard);
+
+        // KPI metrics row with top accent bars
         var stats = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*") };
-        AddStat(stats, 0, "PREVIEWS", _snapshot.AllPreviewsHidden ? "Hidden" : _snapshot.Clients.Count(c => c.PreviewVisible).ToString(), _snapshot.AllPreviewsHidden ? "Show all from the header" : "Enabled for this profile");
-        AddStat(stats, 1, "CYCLE GROUPS", _snapshot.CycleGroups.Count.ToString(), "Your character sequences");
-        AddStat(stats, 2, "FRAME LIMITER", _snapshot.Settings.GetValueOrDefault("FpsEnabled", "False").Equals("True", StringComparison.OrdinalIgnoreCase) ? "On" : "Off", "Separate limits by client role");
+        AddStat(stats, 0, "ACTIVE PREVIEWS", _snapshot.AllPreviewsHidden ? "Hidden" : visibleCount.ToString(), _snapshot.AllPreviewsHidden ? "Globally hidden from header" : "Visible for current profile", _theme.Accent);
+        AddStat(stats, 1, "CYCLE GROUPS", _snapshot.CycleGroups.Count.ToString(), "Configured switching sequences", _theme.Positive);
+        AddStat(stats, 2, "FRAME LIMITER", fpsOn ? "On" : "Off", fpsOn ? "Robin hook active on launch" : "Zero injection overhead", fpsOn ? _theme.Danger : _theme.Positive);
         _page.Children.Add(stats);
-        _page.Children.Add(FeatureLink("clients", "Clients", "Show or hide each character's preview.", "Clients"));
-        _page.Children.Add(FeatureLink("preview", "Previews, titles & highlights", "Adjust appearance while keeping the preview in view.", "Previews"));
-        _page.Children.Add(FeatureLink("cycle", "Cycle groups & shortcuts", "Edit character order and record switching hotkeys.", "Switching"));
-        _page.Children.Add(FeatureLink("performance", "Performance & audio", "Control frame rates, processor affinity and selective muting.", "FpsAudio"));
+
+        // 2x2 feature launchpad
+        var launchpad = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto") };
+        var f1 = FeatureLink("clients", "Clients", "Show, hide and color-tag each character's preview.", "Clients");
+        f1.Margin = new Thickness(0, 0, 6, 10);
+        var f2 = FeatureLink("preview", "Previews, titles & highlights", "Tune geometry, fonts, borders and dock regions.", "Previews");
+        f2.Margin = new Thickness(6, 0, 0, 10);
+        Grid.SetColumn(f2, 1);
+        var f3 = FeatureLink("cycle", "Cycle groups & shortcuts", "Reorder fleet sequences and bind fast hotkeys.", "Switching");
+        f3.Margin = new Thickness(0, 0, 6, 0);
+        Grid.SetRow(f3, 1);
+        var f4 = FeatureLink("performance", "Performance & audio", "CPU Sets, frame-rate limits and selective muting.", "FpsAudio");
+        f4.Margin = new Thickness(6, 0, 0, 0);
+        Grid.SetRow(f4, 1); Grid.SetColumn(f4, 1);
+        launchpad.Children.Add(f1); launchpad.Children.Add(f2); launchpad.Children.Add(f3); launchpad.Children.Add(f4);
+        _page.Children.Add(launchpad);
+
+        _page.Children.Add(SupportAboutCard());
     }
 
-    private void AddStat(Grid grid, int column, string title, string value, string detail)
+    private void AddStat(Grid grid, int column, string title, string value, string detail, string? accentColor = null)
     {
-        var card = Card(new StackPanel { Spacing = 5, Children = { Text(title, 9, _theme.Muted, true), Text(value, 22, _theme.Text, true), Text(detail, 10, _theme.Muted) } }, new Thickness(12));
+        var bar = new Border { Height = 2, Background = B(accentColor ?? _theme.Accent), CornerRadius = new CornerRadius(1), Margin = new Thickness(0, 0, 0, 8) };
+        var card = Card(new StackPanel { Spacing = 4, Children = { bar, Text(title, 9, _theme.Muted, true), Text(value, 24, _theme.Text, true), Text(detail, 10, _theme.Muted) } }, new Thickness(14, 12));
         card.Margin = new Thickness(column == 0 ? 0 : 6, 0, column == 2 ? 0 : 6, 0);
         Grid.SetColumn(card, column); grid.Children.Add(card);
     }
 
-    private Control FeatureLink(string icon, string title, string detail, string destination)
+    private Border FeatureLink(string icon, string title, string detail, string destination)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("34,*,Auto") };
-        grid.Children.Add(Icon(icon));
-        var description = new StackPanel { Spacing = 5, Margin = new Thickness(0, 0, 12, 0), Children = { Text(title, 13, _theme.Text, true), Text(detail, 11, _theme.Muted) } };
+        var iconGraphic = Icon(icon);
+        iconGraphic.HorizontalAlignment = HorizontalAlignment.Center;
+        iconGraphic.VerticalAlignment = VerticalAlignment.Center;
+        var iconBox = new Border
+        {
+            Width = 34,
+            Height = 34,
+            CornerRadius = new CornerRadius(8),
+            Background = B(_theme.AccentSurface),
+            BorderBrush = B(_theme.Border),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = iconGraphic
+        };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("44,*,Auto") };
+        grid.Children.Add(iconBox);
+        var description = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Children = { Text(title, 13, _theme.Text, true), Text(detail, 11, _theme.Muted) } };
         Grid.SetColumn(description, 1); grid.Children.Add(description);
-        var open = ActionButton("Open →", () => Navigate(destination));
+        var open = ActionButton("→", () => Navigate(destination));
+        open.Padding = new Thickness(10, 6);
         Grid.SetColumn(open, 2); grid.Children.Add(open);
-        return Card(grid, new Thickness(13));
+        return Card(grid, new Thickness(14));
     }
 
     private void RenderPreviewSettings()
@@ -94,7 +189,7 @@ public sealed partial class WorkspaceView
         Heading("Make yourself at home.", "Choose the look that works for you. Your theme applies to every profile.", "APPEARANCE");
         AddLanguageSettings();
         _page.Children.Add(ActionButton("Thumbnail right-click menu…", () => Navigate("ThumbnailMenu"), "thumbnail-menu-settings"));
-        foreach (var name in new[] { "Light", "Dark", "Legacy" })
+        foreach (var name in WorkspaceTheme.AllNames)
         {
             var palette = WorkspaceTheme.Get(name);
             var selected = _theme.Name == name;
@@ -104,7 +199,7 @@ public sealed partial class WorkspaceView
             var miniContent = new StackPanel { Margin = new Thickness(7, 9), Spacing = 7, Children = { new Border { Height = 5, Width = 37, Background = B(palette.Text), HorizontalAlignment = HorizontalAlignment.Left }, new Border { Height = 21, Background = B(palette.Surface), BorderBrush = B(palette.Border), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(palette.Radius / 2) }, new Border { Height = 12, Background = B(palette.Surface), BorderBrush = B(palette.Border), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(palette.Radius / 2) } } };
             Grid.SetColumn(miniContent, 1); miniature.Children.Add(miniContent);
             grid.Children.Add(new Border { CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = miniature, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center });
-            var explanation = name switch { "Light" => "Bright surfaces and crisp contrast for daylight sessions.", "Dark" => "Quiet, deep surfaces that are comfortable alongside EVE.", _ => L("Classic layout.") + " " + L(LegacyThemeDescription) };
+            var explanation = name switch { "Obsidian" => "Deep space obsidian surfaces with electric cyan tactical accents.", "Light" => "Bright surfaces and crisp contrast for daylight sessions.", "Dark" => "Quiet, deep surfaces that are comfortable alongside EVE.", _ => L("Classic layout.") + " " + L(LegacyThemeDescription) };
             var text = new StackPanel { Spacing = 7, Margin = new Thickness(0, 0, 15, 0), Children = { Text(name, 18, _theme.Text, true), Text(explanation, 12, _theme.Muted) } };
             Grid.SetColumn(text, 1); grid.Children.Add(text);
             var select = CommandButton(selected ? L("Selected") : F($"Use {L(name)}"), new("theme", Value: name), "theme-" + name, true);
@@ -114,7 +209,7 @@ public sealed partial class WorkspaceView
             if (selected) card.BorderBrush = B(_theme.Accent);
             _page.Children.Add(card);
         }
-        _page.Children.Add(Card(new StackPanel { Spacing = 8, Children = { Text("Recognize your active profile", 15, _theme.Text, true), Text("Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Light, Dark or Legacy theme still applies to every profile.", 12, _theme.Muted), ActionButton("Customize this profile’s color →", () => Navigate("Profiles"), "appearance-profile-accent") } }));
+        _page.Children.Add(Card(new StackPanel { Spacing = 8, Children = { Text("Recognize your active profile", 15, _theme.Text, true), Text("Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.", 12, _theme.Muted), ActionButton("Customize this profile’s color →", () => Navigate("Profiles"), "appearance-profile-accent") } }));
     }
 
     private void RenderPlanned(bool dps)
