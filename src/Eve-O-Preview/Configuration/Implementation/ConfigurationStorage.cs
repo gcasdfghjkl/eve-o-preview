@@ -1,4 +1,4 @@
-﻿//Eve-O Preview Plus is a program designed to deliver quality of life tooling. Primarily but not limited to enabling rapid window foreground and focus changes for the online game Eve Online.
+//Eve-O Preview Plus is a program designed to deliver quality of life tooling. Primarily but not limited to enabling rapid window foreground and focus changes for the online game Eve Online.
 //Copyright (C) 2026  Aura Asuna
 //
 //This program is free software: you can redistribute it and/or modify
@@ -74,13 +74,14 @@ namespace EveOPreview.Configuration.Implementation
                     };
                     // Build a complete candidate first: omitted fields belong to this profile's defaults,
                     // and malformed input must never partially overwrite the active singleton.
+                    var parsed = JObject.Parse(rawData);
                     var candidate = new ThumbnailConfiguration();
                     JsonConvert.PopulateObject(rawData, candidate, jsonSerializerSettings);
-                    _preferences?.ApplyLegacyHotkeyDefaults(JObject.Parse(rawData), candidate);
+                    _preferences?.ApplyLegacyHotkeyDefaults(parsed, candidate);
                     candidate.ApplyRestrictions();
 
-                    AutoMigrateVersion1Config(rawData, candidate);
-                    AutoMigrateVersion2Config(rawData, candidate);
+                    AutoMigrateVersion1Config(parsed, candidate);
+                    AutoMigrateVersion2Config(parsed, candidate);
 
                     // Validate data after loading it
                     candidate.ApplyRestrictions();
@@ -100,107 +101,57 @@ namespace EveOPreview.Configuration.Implementation
             }
         }
 
-        private void AutoMigrateVersion2Config(string rawData, IThumbnailConfiguration candidate)
+        private void AutoMigrateVersion2Config(JObject parsed, IThumbnailConfiguration candidate)
         {
-            
-            var dynamicConfig = JsonConvert.DeserializeObject<dynamic>(rawData);
-            if (dynamicConfig.ConfigVersion < 3)
+            int version = parsed.Value<int?>("ConfigVersion") ?? 0;
+            if (version < 3)
             {
                 _logger.Information($"Auto migrating version 2 config for profile: {CurrentProfile.FriendlyName}");
-                Dictionary<string, string> oldClientHotkeys = new Dictionary<string, string>();
-                if (dynamicConfig.ClientHotkey is JObject)
+                if (parsed["ClientHotkey"] is JObject clientHotkey)
                 {
-                    oldClientHotkeys = dynamicConfig.ClientHotkey.ToObject<Dictionary<string, string>>();
-
-                    var grouped = oldClientHotkeys.GroupBy(x => x.Value);
-                    foreach (var individualGroup in grouped)
+                    var oldClientHotkeys = clientHotkey.ToObject<Dictionary<string, string>>() ?? new Dictionary<string, string>();
+                    foreach (var individualGroup in oldClientHotkeys.GroupBy(x => x.Value))
                     {
-                        var newCycleGroup = new CycleGroup();
-                        newCycleGroup.ForwardHotkeys = new List<string> { individualGroup.Key };
-
+                        var newCycleGroup = new CycleGroup
+                        {
+                            ForwardHotkeys = new List<string> { individualGroup.Key }
+                        };
                         int i = 1;
                         foreach (var client in individualGroup)
-                        {
                             newCycleGroup.ClientsOrder.Add(i++, client.Key);
-                        }
-
                         var toonNames = individualGroup.Select(x => x.Key.Replace("EVE - ", "")).ToList();
-
                         newCycleGroup.Description = $"ClientHk - {string.Join(", ", toonNames)}";
-
                         if (candidate.CycleGroups.All(x => x.Description != newCycleGroup.Description))
-                        {
-
                             candidate.CycleGroups.Add(newCycleGroup);
-                        }
                     }
                 }
-
                 candidate.ConfigVersion = 3;
             }
         }
 
-        private void AutoMigrateVersion1Config(string rawData, IThumbnailConfiguration candidate)
+        private void AutoMigrateVersion1Config(JObject parsed, IThumbnailConfiguration candidate)
         {
-            var dynamicConfig = JsonConvert.DeserializeObject<dynamic>(rawData);
-            if (dynamicConfig.ConfigVersion == 1 && !candidate.CycleGroups.Any())
+            int version = parsed.Value<int?>("ConfigVersion") ?? 0;
+            if (version == 1 && !candidate.CycleGroups.Any())
             {
                 _logger.Information($"Auto migrating version 1 config for profile: {CurrentProfile.FriendlyName}");
-                var cycleGroup1 = new CycleGroup();
-                cycleGroup1.Description = "Cycle Group 1 Migrated";
-                if (dynamicConfig.CycleGroup1ForwardHotkeys is JArray)
-                {
-                    foreach (var item in (JArray)dynamicConfig.CycleGroup1ForwardHotkeys)
-                    {
-                        cycleGroup1.ForwardHotkeys.Add(item.Value<string>());
-                    }
-                }
+                var cycleGroup1 = new CycleGroup { Description = "Cycle Group 1 Migrated" };
+                if (parsed["CycleGroup1ForwardHotkeys"] is JArray f1)
+                    foreach (var item in f1) cycleGroup1.ForwardHotkeys.Add(item.Value<string>());
+                if (parsed["CycleGroup1BackwardHotkeys"] is JArray b1)
+                    foreach (var item in b1) cycleGroup1.BackwardHotkeys.Add(item.Value<string>());
+                if (parsed["CycleGroup1ClientsOrder"] is JObject order1)
+                    foreach (JProperty property in order1.Properties().OrderBy(p => (int)p.Value))
+                        cycleGroup1.ClientsOrder.Add(cycleGroup1.ClientsOrder.Count + 1, property.Name);
 
-                if (dynamicConfig.CycleGroup1BackwardHotkeys is JArray)
-                {
-                    foreach (var item in (JArray)dynamicConfig.CycleGroup1BackwardHotkeys)
-                    {
-                        cycleGroup1.BackwardHotkeys.Add(item.Value<string>());
-                    }
-                }
-
-                if (dynamicConfig.CycleGroup1ClientsOrder is JObject)
-                {
-                    foreach (JProperty property in ((JObject)dynamicConfig.CycleGroup1ClientsOrder).Properties().OrderBy(p => (int)p.Value))
-                    {
-                        string clientName = property.Name;      // e.g., "EVE - Example Toon 1"
-
-                        cycleGroup1.ClientsOrder.Add(cycleGroup1.ClientsOrder.Count + 1, clientName);
-                    }
-                }
-
-                var cycleGroup2 = new CycleGroup();
-                cycleGroup2.Description = "Cycle Group 2 Migrated";
-                if (dynamicConfig.CycleGroup2ForwardHotkeys is JArray)
-                {
-                    foreach (var item in (JArray)dynamicConfig.CycleGroup2ForwardHotkeys)
-                    {
-                        cycleGroup2.ForwardHotkeys.Add(item.Value<string>());
-                    }
-                }
-
-                if (dynamicConfig.CycleGroup2BackwardHotkeys is JArray)
-                {
-                    foreach (var item in (JArray)dynamicConfig.CycleGroup2BackwardHotkeys)
-                    {
-                        cycleGroup2.BackwardHotkeys.Add(item.Value<string>());
-                    }
-                }
-
-                if (dynamicConfig.CycleGroup2ClientsOrder is JObject)
-                {
-                    foreach (JProperty property in ((JObject)dynamicConfig.CycleGroup2ClientsOrder).Properties().OrderBy(p => (int)p.Value))
-                    {
-                        string clientName = property.Name;      // e.g., "EVE - Example Toon 1"
-
-                        cycleGroup2.ClientsOrder.Add(cycleGroup2.ClientsOrder.Count + 1, clientName);
-                    }
-                }
+                var cycleGroup2 = new CycleGroup { Description = "Cycle Group 2 Migrated" };
+                if (parsed["CycleGroup2ForwardHotkeys"] is JArray f2)
+                    foreach (var item in f2) cycleGroup2.ForwardHotkeys.Add(item.Value<string>());
+                if (parsed["CycleGroup2BackwardHotkeys"] is JArray b2)
+                    foreach (var item in b2) cycleGroup2.BackwardHotkeys.Add(item.Value<string>());
+                if (parsed["CycleGroup2ClientsOrder"] is JObject order2)
+                    foreach (JProperty property in order2.Properties().OrderBy(p => (int)p.Value))
+                        cycleGroup2.ClientsOrder.Add(cycleGroup2.ClientsOrder.Count + 1, property.Name);
 
                 candidate.CycleGroups.Add(cycleGroup1);
                 candidate.CycleGroups.Add(cycleGroup2);

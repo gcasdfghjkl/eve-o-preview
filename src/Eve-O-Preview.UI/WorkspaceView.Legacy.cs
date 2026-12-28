@@ -68,7 +68,7 @@ public sealed partial class WorkspaceView
         _draftStatus = LegacyText("", 10);
         _retryButton = LegacyButton("Retry update", async () => { if (_retryCommand is { } command) await Run(command); }, "retry-update");
         Put(rail, _retryButton, 8, 345, 108, 23);
-        _legacyThemePicker = LegacyCombo(new[] { "Light", "Dark", "Legacy" }, "legacy-theme-picker");
+        _legacyThemePicker = LegacyCombo(WorkspaceTheme.AllNames, "legacy-theme-picker");
         _legacyThemePicker.SelectedItem = "Legacy";
         _legacyThemePicker.SelectionChanged += async (_, _) =>
         {
@@ -392,11 +392,11 @@ public sealed partial class WorkspaceView
     private void LegacyAppearance()
     {
         Label("Application theme", 12, 12, 280, 14);
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < WorkspaceTheme.AllNames.Length; i++)
         {
-            string name = new[] { "Light", "Dark", "Legacy" }[i];
+            string name = WorkspaceTheme.AllNames[i];
             var button = LegacyButton(name, async () => await Run(new("theme", Value: name)), "theme-" + name);
-            button.IsEnabled = name != _snapshot.Theme; Put(_legacyCanvas!, button, 12 + i * 99, 39, 90, 27);
+            button.IsEnabled = name != _snapshot.Theme; Put(_legacyCanvas!, button, 12 + i * 74, 39, 68, 27);
         }
         Label("The theme applies to all profiles.", 12, 79, 302);
         Put(_legacyCanvas!, LegacyButton("Profile identity color…", async () => await Run(new("color-picker", "ProfileAccentColor")), "legacy-accent-dialog"), 12, 110, 210, 27);

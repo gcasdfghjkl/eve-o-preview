@@ -52,7 +52,11 @@ namespace EveOPreview.Services.Implementation
 
         public static void RunAsTheSideCar(string[] args)
         {
-            uint targetPid = uint.Parse(args[1]);
+            if (args.Length < 2 || !uint.TryParse(args[1], out uint targetPid) || targetPid == 0)
+            {
+                Environment.Exit(1);
+                return;
+            }
             StartDebuggingLoop(targetPid);
             Environment.Exit(0);
         }
@@ -94,6 +98,9 @@ namespace EveOPreview.Services.Implementation
                 KernelNativeMethods.OutputDebugString($"[Eve-O Sidecar] Successfully attach to PID: {pid}");
 
                 DEBUG_EVENT dbgEvent;
+                IntPtr cachedProcess = IntPtr.Zero;
+                try
+                {
                 // see https://learn.microsoft.com/en-us/windows/win32/api/debugapi/nf-debugapi-waitfordebugevent
                 // and https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-debug_event
                 while (KernelNativeMethods.WaitForDebugEvent(out dbgEvent, uint.MaxValue))
@@ -147,9 +154,11 @@ namespace EveOPreview.Services.Implementation
 
                                 if (stringLen > 0)
                                 {
-                                    // CAST dwProcessId to (int) to satisfy KernelNativeMethods.OpenProcess
-                                    IntPtr hProcess = KernelNativeMethods.OpenProcess(PROCESS_VM_READ, false,
-                                        (int)dbgEvent.dwProcessId);
+                                    if (cachedProcess == IntPtr.Zero && dbgEvent.dwProcessId == pid)
+                                        cachedProcess = KernelNativeMethods.OpenProcess(PROCESS_VM_READ, false, (int)pid);
+                                    IntPtr hProcess = dbgEvent.dwProcessId == pid
+                                        ? cachedProcess
+                                        : KernelNativeMethods.OpenProcess(PROCESS_VM_READ, false, (int)dbgEvent.dwProcessId);
 
                                     if (hProcess != IntPtr.Zero)
                                     {
@@ -167,7 +176,7 @@ namespace EveOPreview.Services.Implementation
                                             KernelNativeMethods.OutputDebugString(message.TrimEnd('\0'));
                                         }
 
-                                        KernelNativeMethods.CloseHandle(hProcess);
+                                        if (hProcess != cachedProcess) KernelNativeMethods.CloseHandle(hProcess);
                                     }
                                 }
                             }
@@ -185,6 +194,11 @@ namespace EveOPreview.Services.Implementation
                     }
 
                     KernelNativeMethods.ContinueDebugEvent(dbgEvent.dwProcessId, dbgEvent.dwThreadId, continueStatus);
+                }
+                }
+                finally
+                {
+                    if (cachedProcess != IntPtr.Zero) KernelNativeMethods.CloseHandle(cachedProcess);
                 }
             }
         }

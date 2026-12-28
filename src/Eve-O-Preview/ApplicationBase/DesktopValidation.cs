@@ -66,7 +66,7 @@ internal static class DesktopValidation
                 {
                     await Task.Delay(250);
                     Require(workspace.TryGetPlatformHandle()?.Handle != IntPtr.Zero, "Avalonia workspace HWND created");
-                    foreach (var theme in new[] { "Light", "Dark", "Legacy" })
+                    foreach (var theme in new[] { "Obsidian", "Light", "Dark", "Legacy" })
                     {
                         var change = await workspace.Backend.ExecuteAsync(new WorkspaceCommand("theme", Value: theme));
                         Require(change.Success, "Workspace theme " + theme);

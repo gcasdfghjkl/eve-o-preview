@@ -94,6 +94,10 @@ namespace EveOPreview.Services.Implementation
             {
                 _logger.Warning(ex, "DWM unavailable while unregistering thumbnail");
             }
+            finally
+            {
+                this._handle = IntPtr.Zero;
+            }
         }
 
         public void Move(int left, int top, int right, int bottom)

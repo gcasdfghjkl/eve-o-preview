@@ -119,7 +119,7 @@ public sealed class WorkspaceWindow : Window, IMainFormView, IAsyncSettingsView,
         EveOPreview.View.CustomControl.NativeMenuTheme.CurrentTheme = _preferences.Theme;
         EveOPreview.View.CustomControl.NativeMenuTheme.ThumbnailMenuOrder = _preferences.ThumbnailMenuOrder;
         EveOPreview.View.CustomControl.NativeMenuTheme.ThumbnailTheme = _preferences.ThumbnailMenuTheme;
-        RequestedThemeVariant = _preferences.Theme == "Dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
+        RequestedThemeVariant = _preferences.Theme is "Dark" or "Obsidian" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
         if (Avalonia.Application.Current is { } application) application.RequestedThemeVariant = RequestedThemeVariant;
         ApplyTitleBarTheme();
         bool legacy = _preferences.Theme == "Legacy";
@@ -166,7 +166,7 @@ public sealed class WorkspaceWindow : Window, IMainFormView, IAsyncSettingsView,
         var palette = WorkspaceTheme.Get(_preferences.Theme);
         var contrast = new HighContrast { Size = (uint)Marshal.SizeOf<HighContrast>() };
         bool systemColors = SystemParametersInfo(0x0042, contrast.Size, ref contrast, 0) && (contrast.Flags & 1) != 0;
-        int dark = !systemColors && palette.Name == "Dark" ? 1 : 0;
+        int dark = !systemColors && palette.IsDark ? 1 : 0;
         int caption = systemColors ? DwmNativeMethods.DWMWA_COLOR_DEFAULT : ColorTranslator.ToWin32(ColorTranslator.FromHtml(palette.Sidebar));
         int text = systemColors ? DwmNativeMethods.DWMWA_COLOR_DEFAULT : ColorTranslator.ToWin32(ColorTranslator.FromHtml(palette.Text));
         _applyingTitleBarTheme = true;
