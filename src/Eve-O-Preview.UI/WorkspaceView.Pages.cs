@@ -209,7 +209,7 @@ public sealed partial class WorkspaceView
             if (selected) card.BorderBrush = B(_theme.Accent);
             _page.Children.Add(card);
         }
-        _page.Children.Add(Card(new StackPanel { Spacing = 8, Children = { Text("Recognize your active profile", 15, _theme.Text, true), Text("Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Light, Dark or Legacy theme still applies to every profile.", 12, _theme.Muted), ActionButton("Customize this profile’s color →", () => Navigate("Profiles"), "appearance-profile-accent") } }));
+        _page.Children.Add(Card(new StackPanel { Spacing = 8, Children = { Text("Recognize your active profile", 15, _theme.Text, true), Text("Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.", 12, _theme.Muted), ActionButton("Customize this profile’s color →", () => Navigate("Profiles"), "appearance-profile-accent") } }));
     }
 
     private void RenderPlanned(bool dps)

@@ -17,8 +17,8 @@ public sealed partial class WorkspaceView
     private const string SupportHeading = "Enjoying EVE-O? Make its developer's day.";
     private Bitmap? _supportPortrait;
     private Task<byte[]?>? _supportPortraitRequest;
-    private string SupportSurface => _theme.Name == "Dark" ? "#332B1C" : "#FFF3D6";
-    private string SupportInk => _theme.Name == "Dark" ? "#F4D28B" : "#76500B";
+    private string SupportSurface => _theme.IsDark ? "#332B1C" : "#FFF3D6";
+    private string SupportInk => _theme.IsDark ? "#F4D28B" : "#76500B";
 
     private Control SupportPortrait(double size)
     {

@@ -23,19 +23,12 @@ Use a Windows x64 system supported by .NET 10. EVE-O Preview requires Windows; L
 
 **Already using EVE-O?** Back up your [profiles and global settings](#profiles-backups-and-updates), exit the old copy completely, then extract the new release. Use **Appearance → Legacy** for the familiar compact layout.
 
-### (Optional) Trust the EVE-O Preview root certificate
+### Security & fork notes
 
-Trust the EVE-O Preview root certificate to establish trust in its signing certificate. This may help with false positives and Microsoft Defender or SmartScreen warnings.
-
-Press **Windows+R**, type `powershell`, and press Enter. Paste the following command and accept the administrator prompt:
-
-```powershell
-Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command', '$ErrorActionPreference = ''Stop''; $certPath = Join-Path $env:TEMP ''EveoPreviewRootCA.crt''; try { Invoke-WebRequest -UseBasicParsing -Uri ''https://github.com/EveOPlus/eve-o-preview/releases/download/10.0.0.4/EveoPreviewRootCA.crt'' -OutFile $certPath; Import-Certificate -FilePath $certPath -CertStoreLocation ''Cert:\LocalMachine\Root'' } finally { Remove-Item -LiteralPath $certPath -ErrorAction SilentlyContinue }'
-```
-
-This downloads the project's public root certificate and adds it to the computer's **Trusted Root Certification Authorities** store, to trust the EVE-O Preview certificate authority. The temporary download is removed afterward. See Microsoft's [Import-Certificate documentation](https://learn.microsoft.com/en-us/powershell/module/pki/import-certificate) for details about the certificate store.
-
-**To remove this trust later:** Press **Windows+R**, enter `certlm.msc`, and accept the administrator prompt. Under **Trusted Root Certification Authorities > Certificates**, right-click **Eve-O Preview Root CA**, choose **Delete**, and confirm. Remove only this certificate. This leaves EVE-O Preview and your settings in place, but Windows security warnings may return. See Microsoft's [certificate manager instructions](https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/how-to-view-certificates-with-the-mmc-snap-in).
+- **No root certificate trust required:** This fork does **not** ship or recommend importing the self-signed `EveoPreviewRootCA.crt` into `Cert:\LocalMachine\Root`.
+- **Pure preview mode by default:** `Eve-O-Preview.Robin.dll` is optional. Omitting it runs pure window previews with zero game-process injection overhead.
+- **Diagnostics opt-in:** The self-attaching Win32 `DebuggerSidecar` is disabled by default; pass `--enable-debug-sidecar` only when collecting low-level crash diagnostics.
+- **Themes:** Includes the new **Obsidian** theme alongside **Dark**, **Light**, and **Legacy** under **Appearance**.
 
 ## Find what you need
 
