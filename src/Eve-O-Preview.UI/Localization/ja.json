@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "CPU Sets・フレームレート制限・選択的ミュート。",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "深宇宙の黒曜石サーフェスに鮮やかなシアンアクセント。",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "プロファイルごとにアクセント色を設定して、一目で判別できます。選択した Obsidian・ライト・ダーク・レガシーの各テーマはすべてのプロファイルに適用されます。"
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "プロファイルごとにアクセント色を設定して、一目で判別できます。選択した Obsidian・ライト・ダーク・レガシーの各テーマはすべてのプロファイルに適用されます。",
+  "DECK": "デッキ",
+  "LIVE FLEET": "稼働フリート",
+  "MODULES": "モジュール",
+  "TELEMETRY": "テレメトリ",
+  "QUICK CONTROLS": "クイック切替",
+  "COMMAND DECK": "コマンドデッキ",
+  "Live": "ライブ",
+  "Dock": "ドック",
+  "Combat DPS, repairs, damage flashes & solar system.": "戦闘 DPS・リペア・被弾フラッシュ・星系表示。",
+  "Define snap areas and drag-dock previews cleanly.": "スナップ領域を定義してドラッグで整列ドック。",
+  "PROFILES": "プロファイル"
 }

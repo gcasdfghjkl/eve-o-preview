@@ -9,6 +9,7 @@ public sealed partial class WorkspaceView
 {
     private void RenderOverview()
     {
+        if (_theme.Obsidian) { RenderCommandDeckOverview(); return; }
         var clientCount = _snapshot.Clients.Count;
         var fpsOn = _snapshot.Settings.GetValueOrDefault("FpsEnabled", "False").Equals("True", StringComparison.OrdinalIgnoreCase);
         var visibleCount = _snapshot.AllPreviewsHidden ? 0 : _snapshot.Clients.Count(c => c.PreviewVisible);
@@ -151,6 +152,7 @@ public sealed partial class WorkspaceView
 
     private void RenderClients()
     {
+        if (_theme.Obsidian) { RenderCommandDeckClients(); return; }
         Heading(_theme.Legacy ? "Active Clients" : "Clients", "Choose which characters have a preview. Visibility is saved in this profile.");
         _page.Children.Add(ActionButton("Character colors & minimization", () => Navigate("ClientSettings"), "open-client-settings"));
         if (!_theme.Legacy && _backend is IWorkspaceApplications) AddApplicationPreviews();
@@ -186,6 +188,7 @@ public sealed partial class WorkspaceView
 
     private void RenderAppearance()
     {
+        if (_theme.Obsidian) { RenderCommandDeckAppearance(); return; }
         Heading("Make yourself at home.", "Choose the look that works for you. Your theme applies to every profile.", "APPEARANCE");
         AddLanguageSettings();
         _page.Children.Add(ActionButton("Thumbnail right-click menu…", () => Navigate("ThumbnailMenu"), "thumbnail-menu-settings"));

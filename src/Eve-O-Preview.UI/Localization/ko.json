@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "CPU Sets, 프레임 제한 및 선택적 음소거.",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "일렉트릭 시안 전술 포인트가 더해진 딥 스페이스 옵시디언 테마.",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "프로필마다 고유 강조 색상을 지정해 한눈에 구분하세요. 선택한 Obsidian, 밝게, 어둡게 또는 레거시 테마는 모든 프로필에 적용됩니다."
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "프로필마다 고유 강조 색상을 지정해 한눈에 구분하세요. 선택한 Obsidian, 밝게, 어둡게 또는 레거시 테마는 모든 프로필에 적용됩니다.",
+  "DECK": "덱",
+  "LIVE FLEET": "실행 함대",
+  "MODULES": "모듈",
+  "TELEMETRY": "텔레메트리",
+  "QUICK CONTROLS": "빠른 제어",
+  "COMMAND DECK": "지휘 덱",
+  "Live": "실시간",
+  "Dock": "도킹",
+  "Combat DPS, repairs, damage flashes & solar system.": "전투 DPS, 수리량, 피격 깜빡임 및 성계 표시.",
+  "Define snap areas and drag-dock previews cleanly.": "스냅 영역을 정의하고 드래그해 깔끔하게 도킹.",
+  "PROFILES": "프로필"
 }

@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "CPU Sets, batas frame rate, dan bisu selektif.",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "Permukaan obsidian gelap dengan aksen taktis sian elektrik.",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Beri setiap profil warna aksen sendiri agar mudah dikenali. Tema Obsidian, Terang, Gelap, atau Klasik tetap berlaku untuk semua profil."
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Beri setiap profil warna aksen sendiri agar mudah dikenali. Tema Obsidian, Terang, Gelap, atau Klasik tetap berlaku untuk semua profil.",
+  "DECK": "DEK",
+  "LIVE FLEET": "ARMADA AKTIF",
+  "MODULES": "MODUL",
+  "TELEMETRY": "TELEMETRI",
+  "QUICK CONTROLS": "KONTROL CEPAT",
+  "COMMAND DECK": "DEK KOMANDO",
+  "Live": "Aktif",
+  "Dock": "Dok",
+  "Combat DPS, repairs, damage flashes & solar system.": "DPS tempur, perbaikan, kilatan serangan & sistem bintang.",
+  "Define snap areas and drag-dock previews cleanly.": "Tentukan area tempel dan dok pratinjau dengan seret.",
+  "PROFILES": "PROFIL"
 }

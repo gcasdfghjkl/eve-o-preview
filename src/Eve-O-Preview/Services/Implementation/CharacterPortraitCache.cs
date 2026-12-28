@@ -18,6 +18,7 @@ public sealed class CharacterPortraitCache : IWorkspacePortraitProvider, IWorksp
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromDays(7);
     private readonly HttpClient _client;
     private readonly ILogger _logger;
+    private const int MaxMemoryEntries = 128;
     private readonly ConcurrentDictionary<long, (byte[] Bytes, DateTime Expires)> _memory = new();
     private readonly ConcurrentDictionary<long, Lazy<Task<byte[]>>> _downloads = new();
     private readonly ConcurrentDictionary<long, DateTime> _retryAfter = new();
@@ -51,6 +52,7 @@ public sealed class CharacterPortraitCache : IWorkspacePortraitProvider, IWorksp
                 {
                     var expires = File.GetLastWriteTimeUtc(path) + RefreshInterval;
                     _memory[characterId] = (bytes, expires);
+                    TrimMemoryCache();
                     if (expires <= DateTime.UtcNow) _ = Refresh(characterId);
                     return bytes;
                 }
@@ -59,6 +61,20 @@ public sealed class CharacterPortraitCache : IWorkspacePortraitProvider, IWorksp
         catch (IOException ex) { _logger.Debug(ex, "Could not read portrait cache for {CharacterId}", characterId); }
         catch (UnauthorizedAccessException ex) { _logger.Debug(ex, "Could not read portrait cache for {CharacterId}", characterId); }
         return await Refresh(characterId).ConfigureAwait(false);
+    }
+
+    private void TrimMemoryCache()
+    {
+        if (_memory.Count <= MaxMemoryEntries) return;
+        var now = DateTime.UtcNow;
+        foreach (var pair in _memory)
+            if (pair.Value.Expires <= now) _memory.TryRemove(pair.Key, out _);
+        if (_memory.Count <= MaxMemoryEntries) return;
+        int excess = _memory.Count - MaxMemoryEntries;
+        foreach (var key in System.Linq.Enumerable.Take(
+            System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.OrderBy(_memory, p => p.Value.Expires), p => p.Key), excess))
+            _memory.TryRemove(key, out _);
     }
 
     private string FilePath(long id) => Path.Combine(DirectoryPath, id.ToString(CultureInfo.InvariantCulture) + ".jpg");
@@ -77,6 +93,7 @@ public sealed class CharacterPortraitCache : IWorkspacePortraitProvider, IWorksp
             var bytes = await _client.GetByteArrayAsync($"https://images.evetech.net/characters/{id.ToString(CultureInfo.InvariantCulture)}/portrait?size=128").ConfigureAwait(false);
             if (!IsJpeg(bytes)) throw new InvalidDataException("Portrait response was not a complete JPEG.");
             _memory[id] = (bytes, DateTime.UtcNow + RefreshInterval);
+            TrimMemoryCache();
             _retryAfter.TryRemove(id, out _);
             string temporary = FilePath(id) + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try

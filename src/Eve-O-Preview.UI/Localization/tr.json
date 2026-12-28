@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "CPU Sets, kare hızı sınırları ve seçici sessize alma.",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "Elektrik camgöbeği taktik vurgularla derin obsidyen yüzeyler.",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Hangi profilin yüklü olduğunu bir bakışta anlamak için her profile kendi vurgu rengini verin. Seçtiğiniz Obsidian, Açık, Koyu veya Klasik tema tüm profillere uygulanmaya devam eder."
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Hangi profilin yüklü olduğunu bir bakışta anlamak için her profile kendi vurgu rengini verin. Seçtiğiniz Obsidian, Açık, Koyu veya Klasik tema tüm profillere uygulanmaya devam eder.",
+  "DECK": "GÜVERTE",
+  "LIVE FLEET": "CANLI FİLO",
+  "MODULES": "MODÜLLER",
+  "TELEMETRY": "TELEMETRİ",
+  "QUICK CONTROLS": "HIZLI KONTROLLER",
+  "COMMAND DECK": "KOMUTA GÜVERTESİ",
+  "Live": "Canlı",
+  "Dock": "Sabitle",
+  "Combat DPS, repairs, damage flashes & solar system.": "Savaş DPS, onarım, hasar parlamaları ve yıldız sistemi.",
+  "Define snap areas and drag-dock previews cleanly.": "Yapışma alanlarını tanımlayın ve sürükleyerek sabitleyin.",
+  "PROFILES": "PROFİLLER"
 }

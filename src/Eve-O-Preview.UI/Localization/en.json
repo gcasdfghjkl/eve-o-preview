@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "CPU Sets, frame-rate limits and selective muting.",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "Deep space obsidian surfaces with electric cyan tactical accents.",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile."
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.",
+  "DECK": "DECK",
+  "LIVE FLEET": "LIVE FLEET",
+  "MODULES": "MODULES",
+  "TELEMETRY": "TELEMETRY",
+  "QUICK CONTROLS": "QUICK CONTROLS",
+  "COMMAND DECK": "COMMAND DECK",
+  "Live": "Live",
+  "Dock": "Dock",
+  "Combat DPS, repairs, damage flashes & solar system.": "Combat DPS, repairs, damage flashes & solar system.",
+  "Define snap areas and drag-dock previews cleanly.": "Define snap areas and drag-dock previews cleanly.",
+  "PROFILES": "PROFILES"
 }

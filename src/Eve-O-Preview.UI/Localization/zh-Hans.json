@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "配置 CPU 集、帧率限制与选择性静音。",
   "Obsidian": "黑曜石 (Obsidian)",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "深空黑曜石界面，搭配电光青色战术强调。",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "为每个配置文件设置专属强调色，一眼区分当前载入的配置。所选的 Obsidian、浅色、深色或经典主题仍会应用到所有配置。"
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "为每个配置文件设置专属强调色，一眼区分当前载入的配置。所选的 Obsidian、浅色、深色或经典主题仍会应用到所有配置。",
+  "DECK": "指挥舱",
+  "LIVE FLEET": "实时舰队",
+  "MODULES": "功能模块",
+  "TELEMETRY": "实时遥测",
+  "QUICK CONTROLS": "快捷开关",
+  "COMMAND DECK": "指挥舱布局",
+  "Live": "实时",
+  "Dock": "停靠",
+  "Combat DPS, repairs, damage flashes & solar system.": "战斗 DPS、维修量、受伤闪烁与当前星系。",
+  "Define snap areas and drag-dock previews cleanly.": "定义吸附区域，拖放即可整齐停靠预览。",
+  "PROFILES": "配置文件"
 }

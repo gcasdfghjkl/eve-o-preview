@@ -211,7 +211,9 @@ public sealed partial class WorkspaceView : UserControl, IDisposable
     private void BuildShell()
     {
         FlowDirection = !_theme.Legacy && _localization.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        if (_theme.Legacy) { BuildLegacyShell(); return; }
+        if (_theme.Legacy) { ClearDeckResources(); BuildLegacyShell(); return; }
+        if (_theme.Obsidian) { BuildCommandDeckShell(); return; }
+        ClearDeckResources();
         FontFamily = new FontFamily("Inter, Segoe UI, sans-serif");
         FontSize = 13;
         if (Application.Current is { } app)
@@ -418,6 +420,7 @@ public sealed partial class WorkspaceView : UserControl, IDisposable
         _profilePicker.SelectedIndex = _snapshot.Profiles.ToList().FindIndex(p => p.Name == _snapshot.ProfileName);
         _settingProfile = false;
         var count = _snapshot.Clients.Count;
+        if (_deckStatusDot is not null) _deckStatusDot.Background = B(count > 0 ? _theme.Positive : _theme.Muted);
         _clientStatus.Text = count == 0 ? L("No EVE clients detected  ·  Launch EVE to begin") : F($"Clients: {count} · Previews: {_snapshot.Clients.Count(c => c.PreviewVisible)}");
         _hideAll.Content = L(_snapshot.AllPreviewsHidden ? "Show all previews" : "Hide all previews");
         _hideAll.Background = B(_snapshot.AllPreviewsHidden ? _theme.AccentSurface : _theme.Surface);
@@ -493,11 +496,22 @@ public sealed partial class WorkspaceView : UserControl, IDisposable
         foreach (var pair in _navigation)
         {
             var active = pair.Key == (_pageId == "ClientSettings" ? "Clients" : _pageId) && _query.Length == 0;
-            pair.Value.Background = B(active ? _theme.AccentSurface : _theme.Sidebar);
-            pair.Value.BorderBrush = B(active ? _theme.Accent : _theme.Sidebar);
-            pair.Value.BorderThickness = active ? new Thickness(3, 0, 0, 0) : new Thickness(0);
-            pair.Value.Foreground = B(active ? _theme.Accent : _theme.Text);
-            pair.Value.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
+            if (_theme.Obsidian)
+            {
+                pair.Value.Background = B(active ? "#132E47" : "Transparent");
+                pair.Value.BorderBrush = B(active ? _theme.Accent : "Transparent");
+                pair.Value.BorderThickness = new Thickness(1);
+                pair.Value.Foreground = B(active ? _theme.Accent : _theme.Muted);
+                pair.Value.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
+            }
+            else
+            {
+                pair.Value.Background = B(active ? _theme.AccentSurface : _theme.Sidebar);
+                pair.Value.BorderBrush = B(active ? _theme.Accent : _theme.Sidebar);
+                pair.Value.BorderThickness = active ? new Thickness(3, 0, 0, 0) : new Thickness(0);
+                pair.Value.Foreground = B(active ? _theme.Accent : _theme.Text);
+                pair.Value.FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal;
+            }
         }
         if (_query.Length > 0) RenderSearch();
         else if (_modules.FirstOrDefault(m => m.Id == _pageId) is { } registeredModule)

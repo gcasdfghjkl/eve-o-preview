@@ -43,6 +43,8 @@ public sealed partial class CombatLogStore : IDisposable
                     direction INTEGER, kind INTEGER NOT NULL, amount REAL NOT NULL, json TEXT NOT NULL,
                     UNIQUE(source,generation,offset));
                 CREATE INDEX IF NOT EXISTS entries_time ON entries(timestamp);
+                CREATE INDEX IF NOT EXISTS entries_character_time ON entries(character, timestamp DESC);
+                CREATE INDEX IF NOT EXISTS entries_direction_time ON entries(timestamp, direction, kind, character) WHERE direction IS NOT NULL;
                 CREATE INDEX IF NOT EXISTS entries_combat_unrecognized ON entries(id) WHERE category='combat' AND direction IS NULL;
                 CREATE INDEX IF NOT EXISTS entries_repairs_time ON entries(timestamp) WHERE direction IS NULL;
                 CREATE TABLE IF NOT EXISTS totals (
@@ -281,7 +283,8 @@ public sealed partial class CombatLogStore : IDisposable
     {
         int deleted = Execute("DELETE FROM entries WHERE timestamp < $before", ("$before", now.AddDays(-retentionDays).ToUnixTimeMilliseconds()));
         deleted += Execute("DELETE FROM entries WHERE id IN (SELECT id FROM entries ORDER BY timestamp DESC,id DESC LIMIT -1 OFFSET $limit)", ("$limit", MaximumEntries));
-        if (deleted > 0) Execute("PRAGMA wal_checkpoint(PASSIVE);");
+        if (deleted >= 1000) Execute("PRAGMA wal_checkpoint(TRUNCATE);");
+        else if (deleted > 0) Execute("PRAGMA wal_checkpoint(PASSIVE);");
     }
 
     /// <summary>Re-enrich only currently displayed damage after an SDE update.
@@ -367,5 +370,9 @@ public sealed partial class CombatLogStore : IDisposable
     { using var command = Command(sql); return command.ExecuteScalar(); }
     private object? ScalarWithParameters(string sql, params (string Key, object Value)[] parameters)
     { using var command = Command(sql, parameters); return command.ExecuteScalar(); }
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        try { Execute("PRAGMA optimize;"); } catch { }
+        _database.Dispose();
+    }
 }

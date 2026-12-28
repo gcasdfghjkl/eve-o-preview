@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "مجموعات المعالج وحدود الإطارات والكتم الانتقائي.",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "أسطح أوبسيديان داكنة مع لمسات تكتيكية سماوية مشرقة.",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "امنح كل ملف شخصي لون تمييز خاص به لمعرفة الملف المحمّل فوراً. سيظل سمة Obsidian أو الفاتح أو الداكن أو الكلاسيكي مطبقة على جميع الملفات."
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "امنح كل ملف شخصي لون تمييز خاص به لمعرفة الملف المحمّل فوراً. سيظل سمة Obsidian أو الفاتح أو الداكن أو الكلاسيكي مطبقة على جميع الملفات.",
+  "DECK": "لوحة القيادة",
+  "LIVE FLEET": "الأسطول النشط",
+  "MODULES": "الوحدات",
+  "TELEMETRY": "القياسات المباشرة",
+  "QUICK CONTROLS": "التحكم السريع",
+  "COMMAND DECK": "تخطيط القيادة",
+  "Live": "مباشر",
+  "Dock": "إرساء",
+  "Combat DPS, repairs, damage flashes & solar system.": "ضرر القتال والإصلاح ووميض الإصابة والنظام النجمي.",
+  "Define snap areas and drag-dock previews cleanly.": "حدد مناطق الالتقاط وقم بإرساء المعاينات بالسحب.",
+  "PROFILES": "الملفات الشخصية"
 }

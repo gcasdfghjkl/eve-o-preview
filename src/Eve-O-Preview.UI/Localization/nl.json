@@ -1042,5 +1042,16 @@
   "CPU Sets, frame-rate limits and selective muting.": "CPU-sets, FPS-limieten en selectief dempen.",
   "Obsidian": "Obsidian",
   "Deep space obsidian surfaces with electric cyan tactical accents.": "Diepe obsidiaan-oppervlakken met elektrische cyaanaccenten.",
-  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Geef elk profiel een eigen accentkleur zodat je direct ziet welk profiel geladen is. Je gekozen Obsidian-, Licht-, Donker- of Klassiek-thema geldt voor alle profielen."
+  "Give each profile its own accent color so you can tell at a glance which one is loaded. Your chosen Obsidian, Light, Dark or Legacy theme still applies to every profile.": "Geef elk profiel een eigen accentkleur zodat je direct ziet welk profiel geladen is. Je gekozen Obsidian-, Licht-, Donker- of Klassiek-thema geldt voor alle profielen.",
+  "DECK": "DECK",
+  "LIVE FLEET": "ACTIEVE VLOOT",
+  "MODULES": "MODULES",
+  "TELEMETRY": "TELEMETRIE",
+  "QUICK CONTROLS": "SNELLE KNOPPEN",
+  "COMMAND DECK": "COMMANDODECK",
+  "Live": "Live",
+  "Dock": "Dock",
+  "Combat DPS, repairs, damage flashes & solar system.": "Gevechts-DPS, reparaties, trefferflitsen & sterrenstelsel.",
+  "Define snap areas and drag-dock previews cleanly.": "Definieer snapgebieden en dock voorbeelden via slepen.",
+  "PROFILES": "PROFIELEN"
 }
