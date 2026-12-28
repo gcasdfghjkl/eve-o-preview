@@ -1,0 +1,56 @@
+name: Build Windows x64
+
+on:
+  push:
+    branches: [ master, fix/perf-bugs-obsidian-ui ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish patched Eve-O-Preview.Robin.dll (NativeAOT)
+        run: >
+          dotnet publish src/Eve-O-Preview.Robin/Eve-O-Preview.Robin.csproj
+          -c Release -r win-x64 -o out/robin
+
+      - name: Publish EVE-O Preview.exe (single-file)
+        run: >
+          dotnet publish src/Eve-O-Preview/Eve-O-Preview.csproj
+          -c Release -r win-x64 -o out/app
+          -p:PublishSingleFile=true
+          -p:SelfContained=false
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:IncludeAllContentForSelfExtract=true
+          -p:UsedAvaloniaProducts=
+
+      - name: Assemble release folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out/release | Out-Null
+          Copy-Item out/app/* out/release/ -Recurse -Force
+          Copy-Item out/robin/Eve-O-Preview.Robin.dll out/release/Eve-O-Preview.Robin.dll -Force
+          Get-ChildItem out/release | Select-Object Name, Length
+
+      - name: Validate desktop bundle
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'validate-out'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $p = Start-Process -FilePath "out/release/EVE-O Preview.exe" -ArgumentList '--validate-desktop','--validation-output',$out -PassThru -Wait
+          Get-Content (Join-Path $out 'desktop-validation.json')
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eve-o-preview-win-x64
+          path: out/release
